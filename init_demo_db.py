@@ -152,6 +152,10 @@ def main():
     except SQLAlchemyError as error:
         print(f"Не удалось подготовить базу данных: {error}")
         sys.exit(1)
+    except UnicodeDecodeError as error:
+        # PostgreSQL на русской Windows присылает ошибку в cp1251, а psycopg2 ждёт UTF-8
+        print("Ошибка подключения к PostgreSQL:", error.object.decode("cp1251", errors="replace"))
+        sys.exit(1)
 
     print("База данных создана." if created else "База данных уже существовала, но была пуста.")
     save_credentials(librarian_password, reader_password)
