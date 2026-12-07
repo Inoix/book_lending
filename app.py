@@ -78,4 +78,4 @@ def create_app():
     return app
 
 if __name__ == "__main__":
-    print("Запусти через python -m flash run --debug")
+    print("Запусти через python -m flask run --debug")
