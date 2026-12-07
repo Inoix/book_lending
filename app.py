@@ -10,7 +10,7 @@ from flask_wtf import CSRFProtect
 
 from config import Config
 from errors import register_error_handlers
-from models import COPY_AVAILABLE, LOAN_RESERVED, ROLE_LIBRARIAN, Account, User, db
+from models import COPY_AVAILABLE, COPY_ISSUED, COPY_RESERVED, COPY_WRITTEN_OFF, LOAN_RESERVED, ROLE_LIBRARIAN, Account, User, db
 from routes import admin, auth, catalog, librarian, reader
 
 logger = logging.getLogger(__name__)
@@ -53,7 +53,10 @@ def create_app():
     app.jinja_env.globals.update(
         LOAN_RESERVED=LOAN_RESERVED, #чтобы в librarian/loans.html можно было проверить статус
         current_year=lambda: datetime.now().year, #для футера в base.html
-        COPY_AVAILABLE=COPY_AVAILABLE #чтобы в book.html можно было проверить статус книги
+        COPY_AVAILABLE=COPY_AVAILABLE, #чтобы в book.html можно было проверить статус книги
+        COPY_RESERVED=COPY_RESERVED, #эти три статуса нужны для табличного вида каталога (catalog.html)
+        COPY_ISSUED=COPY_ISSUED,
+        COPY_WRITTEN_OFF=COPY_WRITTEN_OFF,
     )
     
     #регистрируем чертежи
@@ -66,4 +69,4 @@ def create_app():
     return app
 
 if __name__ == "__main__":
-    print("Запусти через python -m flash run --debug")
+    print("Запусти через python -m flask run --debug")

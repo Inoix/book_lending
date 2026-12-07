@@ -7,6 +7,42 @@
 {% if query %}<p>Результаты по запросу «{{ query }}»</p>{% endif %}
 {% if is_librarian %}<p><a class="button" href="{{ url_for('librarian.new_book') }}">Добавить книгу</a></p>{% endif %}
 
+{% set table_view = is_librarian and view == 'table' %}
+{% if is_librarian %}
+<div class="view-switch">
+  Вид:
+  <a href="{{ url_for('catalog.show_catalog', q=query or None, view='table') }}" {% if table_view %}class="active"{% endif %}>Таблица</a>
+  <a href="{{ url_for('catalog.show_catalog', q=query or None, view='cards') }}" {% if not table_view %}class="active"{% endif %}>Карточки</a>
+</div>
+{% endif %}
+
+{% if table_view %}
+<div class="books-table-wrap">
+<table class="books-table">
+  <tr>
+    <th></th><th>Название</th><th>Автор</th><th>Год</th><th>ISBN</th>
+    <th class="num">Доступно</th><th class="num">Зарезервировано</th><th class="num">Выдано</th><th class="num">Списано</th><th class="num">Всего</th><th></th>
+  </tr>
+  {% for book in books %}
+  <tr>
+    <td>{{ cover(book) }}</td>
+    <td><a href="{{ url_for('catalog.show_book', book_id=book.id) }}">{{ book.title }}</a></td>
+    <td>{{ book.author }}</td>
+    <td>{{ book.year }}</td>
+    <td>{{ book.isbn }}</td>
+    <td class="num">{{ book.copies|selectattr('status', 'equalto', COPY_AVAILABLE)|list|length }}</td>
+    <td class="num">{{ book.copies|selectattr('status', 'equalto', COPY_RESERVED)|list|length }}</td>
+    <td class="num">{{ book.copies|selectattr('status', 'equalto', COPY_ISSUED)|list|length }}</td>
+    <td class="num">{{ book.copies|selectattr('status', 'equalto', COPY_WRITTEN_OFF)|list|length }}</td>
+    <td class="num">{{ book.copies|length }}</td>
+    <td><a href="{{ url_for('catalog.show_book', book_id=book.id) }}">Экземпляры</a></td>
+  </tr>
+  {% else %}
+  <tr><td colspan="11">Ничего не найдено</td></tr>
+  {% endfor %}
+</table>
+</div>
+{% else %}
 <div class="books">
   {% for book in books %}
   <div class="book">
@@ -24,4 +60,5 @@
   <p>Ничего не найдено</p>
   {% endfor %}
 </div>
+{% endif %}
 {% endblock %}
