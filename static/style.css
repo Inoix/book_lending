@@ -35,3 +35,26 @@ main form label input, main form label select { display: block; width: 100%; max
 /* Страница книги */
 .book-page { display: flex; flex-wrap: wrap; gap: 24px; }
 .cover { width: 220px; max-width: 100%; }
+
+/* Уведомления в верхней панели */
+.notify { position: relative; }
+header .bell { position: relative; display: flex; align-items: center; padding: 8px 10px; background: transparent; color: var(--text-main); }
+header .bell:hover { background: var(--border); }
+.badge { position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; padding: 0 4px; box-sizing: border-box; border-radius: 9px; background: #d32f2f; color: #fff; font-size: 11px; line-height: 18px; text-align: center; }
+.badge[hidden], .notify-panel[hidden] { display: none; }
+.notify-panel { position: absolute; right: 0; top: calc(100% + 8px); width: 340px; max-width: calc(100vw - 20px); background: var(--background-body); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15); z-index: 10; }
+.notify-head { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+header .notify-head .link { padding: 0; background: none; color: var(--links); font-size: 0.85em; }
+.notify-panel ul { list-style: none; margin: 0; padding: 0; max-height: 320px; overflow-y: auto; }
+.notify-panel li { margin: 0; padding: 10px 12px; border-bottom: 1px solid var(--border); font-size: 0.9em; }
+.notify-panel li small { display: block; margin-top: 2px; color: var(--text-muted); }
+.notify-panel li.unread { background: var(--background); font-weight: bold; cursor: pointer; border-left: 3px solid var(--links); }
+.notify-panel li.empty { color: var(--text-muted); text-align: center; }
+.notify-all { display: block; padding: 10px 12px; text-align: center; font-size: 0.9em; }
+
+/* Табличный вид каталога (библиотекарь) */
+.view-switch { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+.view-switch a.active { font-weight: bold; text-decoration: none; color: var(--text-main); }
+.books-table-wrap { overflow-x: auto; }
+.books-table img, .books-table .no-cover { width: 40px; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 3px; display: block; font-size: 0; padding: 0; }
+.books-table td.num, .books-table th.num { text-align: center; }

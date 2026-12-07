@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  {% if session.get('role') == 'reader' %}<meta name="csrf-token" content="{{ csrf_token() }}">{% endif %}
   <title>{% block title %}Библиотека{% endblock %}</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/water.css@2/out/light.css">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
@@ -15,7 +16,6 @@
       {% if role == 'reader' %}
         <a href="{{ url_for('reader.home') }}">Мои книги</a>
         <a href="{{ url_for('catalog.show_catalog') }}">Каталог</a>
-        <a href="{{ url_for('reader.notifications') }}">Уведомления</a>
       {% elif role == 'librarian' %}
         <a href="{{ url_for('librarian.loans') }}">Выдача и возврат</a>
         <a href="{{ url_for('librarian.readers') }}">Абоненты</a>
@@ -33,6 +33,22 @@
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
       </button>
     </form>
+    {% if role == 'reader' %}
+    <div class="notify">
+      <button type="button" class="bell" id="bell" aria-label="Уведомления" aria-expanded="false">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+        <span class="badge" id="badge" hidden>0</span>
+      </button>
+      <div class="notify-panel" id="notify-panel" hidden>
+        <div class="notify-head">
+          <b>Уведомления</b>
+          <button type="button" class="link" id="read-all">Прочитать все</button>
+        </div>
+        <ul id="notify-list"></ul>
+        <a class="notify-all" href="{{ url_for('reader.notifications') }}">Все уведомления</a>
+      </div>
+    </div>
+    {% endif %}
     {% if role %}
     <form method="post" action="{{ url_for('auth.logout') }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -48,13 +64,6 @@
     <p><mark>{{ message }}</mark></p>
     {% endfor %}
 
-    {% if role == 'reader' %}
-    <p id="new-notification" hidden>
-      <mark>Новое уведомление: <span id="new-notification-text"></span></mark>
-      <a href="{{ url_for('reader.notifications') }}">Открыть</a>
-    </p>
-    {% endif %}
-
     {% block content %}{% endblock %}
   </main>
 
@@ -62,12 +71,76 @@
 
   {% if role == 'reader' %}
   <script>
-    // Получаем уведомления из личного кабинета без обновления страницы
+    // Уведомления в верхней панели: счётчик, выпадающий список и приход новых без обновления страницы
+    const bell = document.getElementById("bell");
+    const panel = document.getElementById("notify-panel");
+    const badge = document.getElementById("badge");
+    const list = document.getElementById("notify-list");
+    const csrf = document.querySelector('meta[name="csrf-token"]').content;
+
+    function post(url) {
+      return fetch(url, {
+        method: "POST",
+        headers: { "X-CSRFToken": csrf, "X-Requested-With": "fetch" },
+      });
+    }
+
+    function render(data) {
+      badge.textContent = data.unread > 99 ? "99+" : data.unread;
+      badge.hidden = data.unread === 0;
+      list.replaceChildren();
+      if (data.items.length === 0) {
+        const empty = document.createElement("li");
+        empty.className = "empty";
+        empty.textContent = "Уведомлений нет";
+        list.append(empty);
+      }
+      data.items.forEach(function (item) {
+        const li = document.createElement("li");
+        li.className = item.is_read ? "" : "unread";
+        const text = document.createElement("div");
+        text.textContent = item.text;
+        const date = document.createElement("small");
+        date.textContent = item.date;
+        li.append(text, date);
+        if (!item.is_read) {
+          li.title = "Нажмите, чтобы отметить прочитанным";
+          li.addEventListener("click", function () {
+            post("{{ url_for('reader.read_notification', notification_id=0) }}".replace("/0/", "/" + item.id + "/"))
+              .then(loadFeed);
+          });
+        }
+        list.append(li);
+      });
+    }
+
+    function loadFeed() {
+      return fetch("{{ url_for('reader.notifications_feed') }}")
+        .then(function (response) { return response.json(); })
+        .then(render);
+    }
+
+    function setOpen(open) {
+      panel.hidden = !open;
+      bell.setAttribute("aria-expanded", open);
+    }
+
+    bell.addEventListener("click", function () { setOpen(panel.hidden); });
+    document.addEventListener("click", function (event) {
+      if (!event.target.closest(".notify")) setOpen(false);
+    });
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape") setOpen(false);
+    });
+    document.getElementById("read-all").addEventListener("click", function () {
+      post("{{ url_for('reader.read_all_notifications') }}").then(loadFeed);
+    });
+
+    loadFeed();
+
+    // Новые уведомления приходят по SSE: при каждом обновляем счётчик и список
     const source = new EventSource("{{ url_for('reader.events') }}");
-    source.onmessage = function (event) {
-      document.getElementById("new-notification-text").textContent = event.data;
-      document.getElementById("new-notification").hidden = false;
-    };
+    source.onmessage = loadFeed;
   </script>
   {% endif %}
 </body>

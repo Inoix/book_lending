@@ -4,6 +4,7 @@ from flask import (
     Response,
     flash,
     g,
+    jsonify,
     redirect,
     render_template,
     request,
@@ -47,9 +48,35 @@ def notifications():
     )
 
 
+@bp.route("/notifications/feed")
+def notifications_feed():
+    """JSON для выпадающего списка уведомлений в верхней панели: счётчик и последние уведомления"""
+    items = notifier.get_cabinet_notifications(g.user.id, limit=10)
+    return jsonify(
+        unread=notifier.count_unread_cabinet(g.user.id),
+        items=[
+            {
+                "id": item.id,
+                "text": item.text,
+                "date": item.sent_at.strftime("%d.%m.%Y %H:%M"),
+                "is_read": item.is_read,
+            }
+            for item in items
+        ],
+    )
+
+
+@bp.route("/notifications/read-all", methods=["POST"])
+def read_all_notifications():
+    notifier.mark_all_cabinet_read(g.user.id)
+    return jsonify(ok=True)
+
+
 @bp.route("/notifications/<int:notification_id>/read", methods=["POST"])
 def read_notification(notification_id):
     notifier.mark_cabinet_notification_read(g.user.id, notification_id)
+    if request.headers.get("X-Requested-With") == "fetch":  #запрос из выпадающего списка, а не со страницы
+        return jsonify(ok=True)
     return redirect(url_for("reader.notifications"))
 
 
