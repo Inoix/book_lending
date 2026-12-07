@@ -171,3 +171,16 @@ class Notification(db.Model):
     is_read = db.Column(db.Boolean, nullable=False, default=False)
 
     request = db.relationship("WaitingRequest")
+
+class UserSession(db.Model):
+    """Сессия пользователя в браузере: нужна, чтобы считать активные сессии"""
+    __tablename__ = "user_sessions"
+
+    id = db.Column(db.Integer, primary_key=True)
+    token = db.Column(db.String(64), nullable=False, unique=True)  #лежит в cookie-сессии под ключом sid
+    #CASCADE на уровне БД: удаление абонента не упадёт из-за его сессий
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    created_at = db.Column(db.DateTime, nullable=False, default=datetime.now)
+    last_seen_at = db.Column(db.DateTime, nullable=False, default=datetime.now)
+
+    user = db.relationship("User")

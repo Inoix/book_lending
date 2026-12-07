@@ -11,7 +11,7 @@ from flask_wtf import CSRFProtect
 from config import Config
 from errors import register_error_handlers
 from models import COPY_AVAILABLE, LOAN_RESERVED, ROLE_LIBRARIAN, Account, User, db
-from routes import auth, catalog, librarian, reader
+from routes import admin, auth, catalog, librarian, reader
 
 logger = logging.getLogger(__name__)
 
@@ -62,6 +62,7 @@ def create_app():
     app.register_blueprint(catalog.bp)
     app.register_blueprint(reader.bp)
     app.register_blueprint(librarian.bp)
+    app.register_blueprint(admin.bp)
     return app
 
 if __name__ == "__main__":

@@ -6,6 +6,8 @@
   <title>{% block title %}Библиотека{% endblock %}</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/water.css@2/out/light.css">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  {% block head %}{% endblock %}
 </head>
 <body>
   {% set role = session.get('role') %}
@@ -22,6 +24,7 @@
         <a href="{{ url_for('librarian.show_debts') }}">Задолженности</a>
         <a href="{{ url_for('librarian.waiting_list') }}">Очередь ожидания</a>
         <a href="{{ url_for('catalog.show_catalog') }}">Каталог</a>
+        <a href="{{ url_for('admin.dashboard') }}">Админ-панель</a>
       {% else %}
         <a href="{{ url_for('catalog.show_catalog') }}">Каталог</a>
       {% endif %}
