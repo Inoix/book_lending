@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Оформление выдачи{% endblock %}
+{% block content %}
+<h1>Оформление выдачи</h1>
+<h2>Шаг 2. Книга для читателя: {{ reader.full_name }}</h2>
+<form>
+  <label for="book">Название или автор книги</label>
+  <div class="row">
+    <input id="book" name="book" value="{{ query }}" placeholder="Например: Война и мир или Толстой" required autofocus>
+    <button>Найти</button>
+  </div>
+  <a href="{{ url_for('librarian.loans') }}">Отмена</a>
+</form>
+
+{% if books == [] %}
+<p><mark>Книга не найдена.</mark> Уточните название или автора и повторите поиск.</p>
+{% elif books %}
+<table>
+  <tr><th>Книга</th><th>Свободно</th><th></th></tr>
+  {% for book in books %}
+  <tr>
+    <td>{{ book.title }} — {{ book.author }}</td>
+    <td>{{ book.available_copies()|length }} из {{ book.working_copies()|length }}</td>
+    <td>
+      {% if book.id in reserved %}
+        <a href="{{ url_for('librarian.give_page', loan_id=reserved[book.id].id) }}">Уже зарезервирована, выдать</a>
+      {% elif book.available_copies() %}
+        <form method="post" action="{{ url_for('librarian.reserve') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="reader_id" value="{{ reader.id }}">
+          <input type="hidden" name="book_id" value="{{ book.id }}">
+          <button>Зарезервировать</button>
+        </form>
+      {% elif book.id in waiting_book_ids %}
+        Заявка уже создана
+      {% else %}
+        <form method="post" action="{{ url_for('librarian.add_waiting') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="reader_id" value="{{ reader.id }}">
+          <input type="hidden" name="book_id" value="{{ book.id }}">
+          <button>Нет в наличии, добавить в очередь</button>
+        </form>
+      {% endif %}
+    </td>
+  </tr>
+  {% endfor %}
+</table>
+{% endif %}
+{% endblock %}

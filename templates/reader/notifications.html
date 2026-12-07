@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Уведомления{% endblock %}
+{% block content %}
+<h1>Уведомления</h1>
+<table>
+  <tr><th>Дата</th><th>Текст</th><th></th></tr>
+  {% for item in notifications %}
+  <tr>
+    <td>{{ item.sent_at|fmt }}</td>
+    <td>{% if not item.is_read %}<b>{{ item.text }}</b>{% else %}{{ item.text }}{% endif %}</td>
+    <td>
+      {% if not item.is_read %}
+      <form method="post" action="{{ url_for('reader.read_notification', notification_id=item.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button>Прочитано</button>
+      </form>
+      {% endif %}
+    </td>
+  </tr>
+  {% else %}
+  <tr><td colspan="3">Уведомлений нет</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}

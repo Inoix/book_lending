@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Оформление выдачи{% endblock %}
+{% block content %}
+<h1>Оформление выдачи</h1>
+<h2>Шаг 1. Читатель</h2>
+<form method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label for="reader">Email или ФИО читателя</label>
+  <div class="row">
+    <input id="reader" name="reader" placeholder="Например: ivanov@example.com или Иванов Иван Иванович" required autofocus>
+    <button>Дальше</button>
+    <button name="register" value="1" formnovalidate>Зарегистрировать читателя</button>
+  </div>
+  <a href="{{ url_for('librarian.loans') }}">Отмена</a>
+</form>
+{% endblock %}

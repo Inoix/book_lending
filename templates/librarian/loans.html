@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Выдача и возврат{% endblock %}
+{% block content %}
+<h1>Выдача и возврат</h1>
+<p><a class="button" href="{{ url_for('librarian.issue_start') }}">Оформить выдачу</a></p>
+
+{% if history %}
+<h2>Возвращённые книги (последние 50)</h2>
+<p><a href="{{ url_for('librarian.loans') }}">Показать выдачи в работе</a></p>
+{% else %}
+<h2>Выдачи в работе</h2>
+<p><a href="{{ url_for('librarian.loans', history=1) }}">Показать возвращённые</a></p>
+{% endif %}
+
+<table>
+  <tr>
+    <th>Абонент</th><th>Книга</th><th>Статус</th><th>Выдана</th><th>Вернуть до</th>
+    <th>{% if history %}Возвращена{% endif %}</th>
+  </tr>
+  {% for loan in loans %}
+  <tr>
+    <td>{{ loan.reader.full_name }}</td>
+    <td>{{ loan.book.title }}</td>
+    <td>{{ loan.status }}</td>
+    <td>{{ loan.issue_date|fmt }}</td>
+    <td>
+      {{ loan.due_date|fmt }}
+      {% if loan.is_overdue() %}<mark>просрочена</mark>{% endif %}
+    </td>
+    <td>
+      {% if history %}
+        {{ loan.return_date|fmt }}
+      {% elif loan.status == LOAN_RESERVED %}
+        <a href="{{ url_for('librarian.give_page', loan_id=loan.id) }}">Выдать книгу</a>
+      {% else %}
+        <a href="{{ url_for('librarian.return_loan', loan_id=loan.id) }}">Принять возврат</a>
+      {% endif %}
+    </td>
+  </tr>
+  {% else %}
+  <tr><td colspan="6">Записей нет</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}

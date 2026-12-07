@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Задолженности{% endblock %}
+{% block content %}
+<h1>Задолженности абонентов</h1>
+<table>
+  <tr>
+    <th>Абонент</th><th>Телефон</th><th>Email</th><th>Книга</th><th>Вернуть до</th><th>Просрочено, дн.</th>
+  </tr>
+  {% for loan in debts %}
+  <tr>
+    <td>{{ loan.reader.full_name }}</td>
+    <td>{{ loan.reader.phone }}</td>
+    <td>{{ loan.reader.email }}</td>
+    <td>{{ loan.book.title }}</td>
+    <td>{{ loan.due_date|fmt }}</td>
+    <td>{{ loan.overdue_days() }}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="6">Задолженностей нет</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}

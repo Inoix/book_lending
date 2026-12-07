@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% from "macros.html" import cover, availability, reader_action with context %}
+{% block title %}{{ book.title }}{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('catalog.show_catalog') }}">← Каталог</a></p>
+<div class="book-page">
+  <div class="cover">{{ cover(book) }}</div>
+  <div>
+    <h1>{{ book.title }}</h1>
+    <p>Автор: {{ book.author }}</p>
+    <p>Год издания: {{ book.year }}</p>
+    <p>ISBN: {{ book.isbn }}</p>
+    <p>Статус: {{ availability(book) }}</p>
+    {{ reader_action(book) }}
+  </div>
+</div>
+
+{% if session.get('role') == 'librarian' %}
+<h2>Экземпляры</h2>
+<table>
+  <tr><th>№</th><th>Состояние</th><th></th></tr>
+  {% for copy in book.copies %}
+  <tr>
+    <td>{{ copy.id }}</td>
+    <td>{{ copy.status }}</td>
+    <td>
+      {% if copy.status == COPY_AVAILABLE %}
+      <form method="post" action="{{ url_for('librarian.write_off', copy_id=copy.id) }}"
+            onsubmit="return confirm('Списать экземпляр в неподлежащем состоянии?')">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button>Списать</button>
+      </form>
+      {% endif %}
+    </td>
+  </tr>
+  {% endfor %}
+</table>
+<p>Выданный экземпляр списывается при приёме книги от читателя.</p>
+{% endif %}
+{% endblock %}

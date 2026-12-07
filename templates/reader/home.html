@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Мои книги{% endblock %}
+{% block content %}
+<h1>Мои книги</h1>
+<table>
+  <tr><th>Книга</th><th>Статус</th><th>Выдана</th><th>Вернуть до</th><th>Возвращена</th></tr>
+  {% for loan in loans %}
+  <tr>
+    <td>{{ loan.book.title }}, {{ loan.book.author }}</td>
+    <td>{{ loan.status }}</td>
+    <td>{{ loan.issue_date|fmt }}</td>
+    <td>
+      {{ loan.due_date|fmt }}
+      {% if loan.is_overdue() %}<mark>просрочена на {{ loan.overdue_days() }} дн.</mark>{% endif %}
+    </td>
+    <td>{{ loan.return_date|fmt }}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="5">Вам ещё не выдавали книг</td></tr>
+  {% endfor %}
+</table>
+
+<h2>Мои заявки на ожидание</h2>
+<table>
+  <tr><th>Книга</th><th>Дата заявки</th><th>Статус</th></tr>
+  {% for item in waiting_requests %}
+  <tr>
+    <td>{{ item.book.title }}, {{ item.book.author }}</td>
+    <td>{{ item.created_at|fmt }}</td>
+    <td>{{ item.status }}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="3">Заявок нет</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}

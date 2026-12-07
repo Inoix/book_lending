@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Новая книга{% endblock %}
+{% block content %}
+<h1>Новая книга</h1>
+<form method="post" enctype="multipart/form-data">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>Название <input name="title" value="{{ values.title }}" required></label>
+  <label>Автор <input name="author" value="{{ values.author }}" required></label>
+  <label>Год издания <input type="number" name="year" value="{{ values.year }}" required></label>
+  <label>ISBN <input name="isbn" value="{{ values.isbn }}" required></label>
+  <label>Количество экземпляров <input type="number" name="copies" min="1" value="{{ values.copies or 1 }}" required></label>
+  <label>Обложка (необязательно) <input type="file" name="cover" accept="image/*"></label>
+  <button>Добавить</button>
+  <a href="{{ url_for('catalog.show_catalog') }}">Отмена</a>
+</form>
+{% endblock %}

@@ -1,0 +1,37 @@
+/* Дополнение к Water.css: верхняя и нижняя панели, каталог карточками */
+body { max-width: none; margin: 0; padding: 0; display: flex; flex-direction: column; min-height: 100vh; }
+main { width: 100%; max-width: 1000px; margin: 0 auto; padding: 0 20px; box-sizing: border-box; flex: 1; }
+
+header, footer { background: var(--background); border-color: var(--border); border-style: solid; border-width: 0; }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; padding: 10px 20px; border-bottom-width: 1px; margin-bottom: 20px; }
+footer { padding: 14px 20px; margin-top: 30px; border-top-width: 1px; text-align: center; color: var(--text-muted); }
+header nav { display: flex; flex-wrap: wrap; gap: 6px 16px; flex: 1; }
+.brand { font-weight: bold; font-size: 1.2em; }
+header form { margin: 0; }
+header input, header button { margin: 0; }
+header .search { display: flex; }
+header .search input { width: 14em; border-radius: 6px 0 0 6px; }
+header .search button { display: flex; align-items: center; border-radius: 0 6px 6px 0; }
+
+a.button { display: inline-block; padding: 10px; border-radius: 6px; background: var(--links); color: var(--background-body); text-decoration: none; }
+
+.books { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 20px; }
+.book { background: var(--background); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; }
+.book img, .cover img, .no-cover { width: 100%; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 4px; }
+.no-cover { display: flex; align-items: center; justify-content: center; text-align: center; padding: 10px; box-sizing: border-box; background: var(--border); }
+.book h3 { font-size: 1em; margin: 10px 0 4px; }
+.book p { margin: 2px 0; font-size: 0.9em; }
+.book .action { margin-top: auto; padding-top: 8px; }
+.book button { margin: 0; width: 100%; }
+
+/* Формы: поля друг под другом */
+main form label { display: block; margin-bottom: 12px; }
+main form label input, main form label select { display: block; width: 100%; max-width: 26em; box-sizing: border-box; margin: 4px 0 0; }
+/* Поле ввода и кнопки в одной строке */
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+.row input { flex: 1; min-width: 14em; margin: 0; }
+.row button { margin: 0; }
+
+/* Страница книги */
+.book-page { display: flex; flex-wrap: wrap; gap: 24px; }
+.cover { width: 220px; max-width: 100%; }

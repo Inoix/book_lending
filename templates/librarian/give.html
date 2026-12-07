@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Выдача книги{% endblock %}
+{% block content %}
+<h1>Ожидание выдачи книги</h1>
+<p>
+  Экземпляр № {{ loan.copy.id }} книги «{{ loan.book.title }}» зарезервирован
+  для абонента {{ loan.reader.full_name }}. Отдайте книгу читателю и подтвердите выдачу.
+</p>
+<form method="post" action="{{ url_for('librarian.give', loan_id=loan.id) }}" style="display: inline">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <button>Книга выдана читателю</button>
+</form>
+<form method="post" action="{{ url_for('librarian.cancel', loan_id=loan.id) }}" style="display: inline">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <button>Отменить выдачу</button>
+</form>
+{% endblock %}

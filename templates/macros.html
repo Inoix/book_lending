@@ -1,0 +1,24 @@
+{% macro cover(book) %}
+{% if book.cover %}
+<img src="{{ url_for('static', filename='covers/' ~ book.cover) }}" alt="{{ book.title }}">
+{% else %}
+<div class="no-cover">{{ book.title }}</div>
+{% endif %}
+{% endmacro %}
+
+{% macro availability(book) %}{{ 'Доступен' if book.available_copies() else 'Нет в наличии' }}{% endmacro %}
+
+{# Для читателя, если книги нет в наличии: кнопка «Встать в очередь» или пометка о созданной заявке #}
+{% macro reader_action(book) %}
+{% if session.get('role') == 'reader' and not book.available_copies() %}
+  {% if book.id in waiting_book_ids %}
+    Заявка создана
+  {% else %}
+    <form method="post" action="{{ url_for('reader.add_request') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="book_id" value="{{ book.id }}">
+      <button>Встать в очередь</button>
+    </form>
+  {% endif %}
+{% endif %}
+{% endmacro %}

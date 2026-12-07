@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Библиотека{% endblock %}</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/water.css@2/out/light.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  {% set role = session.get('role') %}
+  <header>
+    <a class="brand" href="{{ url_for('auth.index') }}">Библиотека</a>
+    <nav>
+      {% if role == 'reader' %}
+        <a href="{{ url_for('reader.home') }}">Мои книги</a>
+        <a href="{{ url_for('catalog.show_catalog') }}">Каталог</a>
+        <a href="{{ url_for('reader.notifications') }}">Уведомления</a>
+      {% elif role == 'librarian' %}
+        <a href="{{ url_for('librarian.loans') }}">Выдача и возврат</a>
+        <a href="{{ url_for('librarian.readers') }}">Абоненты</a>
+        <a href="{{ url_for('librarian.show_debts') }}">Задолженности</a>
+        <a href="{{ url_for('librarian.waiting_list') }}">Очередь ожидания</a>
+        <a href="{{ url_for('catalog.show_catalog') }}">Каталог</a>
+      {% else %}
+        <a href="{{ url_for('catalog.show_catalog') }}">Каталог</a>
+      {% endif %}
+    </nav>
+    <form class="search" action="{{ url_for('catalog.show_catalog') }}">
+      <input type="search" name="q" placeholder="Поиск по каталогу"
+             value="{{ request.args.get('q', '') if request.endpoint == 'catalog.show_catalog' else '' }}">
+      <button aria-label="Найти">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+      </button>
+    </form>
+    {% if role %}
+    <form method="post" action="{{ url_for('auth.logout') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button>Выйти</button>
+    </form>
+    {% else %}
+    <a href="{{ url_for('auth.login') }}">Войти</a>
+    {% endif %}
+  </header>
+
+  <main>
+    {% for message in get_flashed_messages() %}
+    <p><mark>{{ message }}</mark></p>
+    {% endfor %}
+
+    {% if role == 'reader' %}
+    <p id="new-notification" hidden>
+      <mark>Новое уведомление: <span id="new-notification-text"></span></mark>
+      <a href="{{ url_for('reader.notifications') }}">Открыть</a>
+    </p>
+    {% endif %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer>© {{ current_year() }} Библиотека · система книговыдачи</footer>
+
+  {% if role == 'reader' %}
+  <script>
+    // Получаем уведомления из личного кабинета без обновления страницы
+    const source = new EventSource("{{ url_for('reader.events') }}");
+    source.onmessage = function (event) {
+      document.getElementById("new-notification-text").textContent = event.data;
+      document.getElementById("new-notification").hidden = false;
+    };
+  </script>
+  {% endif %}
+</body>
+</html>

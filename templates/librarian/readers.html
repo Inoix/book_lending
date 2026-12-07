@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Абоненты{% endblock %}
+{% block content %}
+<h1>Абоненты</h1>
+<p><a href="{{ url_for('librarian.new_reader') }}">Добавить абонента</a></p>
+<table>
+  <tr><th>ФИО</th><th>Адрес по прописке</th><th>Телефон</th><th>Email</th><th></th></tr>
+  {% for reader in readers %}
+  <tr>
+    <td>{{ reader.full_name }}</td>
+    <td>{{ reader.address }}</td>
+    <td>{{ reader.phone }}</td>
+    <td>{{ reader.email }}</td>
+    <td>
+      <a href="{{ url_for('librarian.edit_reader', reader_id=reader.id) }}">Изменить</a>
+      <form method="post" action="{{ url_for('librarian.delete_reader', reader_id=reader.id) }}"
+            onsubmit="return confirm('Удалить абонента?')">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button>Удалить</button>
+      </form>
+    </td>
+  </tr>
+  {% else %}
+  <tr><td colspan="5">Абонентов нет</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}

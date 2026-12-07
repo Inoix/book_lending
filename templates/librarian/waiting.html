@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Очередь ожидания{% endblock %}
+{% block content %}
+<h1>Очередь ожидания</h1>
+
+<p>Заявки создаются при оформлении выдачи, если свободных экземпляров нет.</p>
+
+<table>
+  <tr><th>Абонент</th><th>Книга</th><th>Дата заявки</th><th>Статус</th></tr>
+  {% for item in waiting_requests %}
+  <tr>
+    <td>{{ item.reader.full_name }}</td>
+    <td>{{ item.book.title }}</td>
+    <td>{{ item.created_at|fmt }}</td>
+    <td>{{ item.status }}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="4">Заявок нет</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}

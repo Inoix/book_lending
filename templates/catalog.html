@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% from "macros.html" import cover, availability, reader_action with context %}
+{% block title %}Каталог{% endblock %}
+{% block content %}
+{% set is_librarian = session.get('role') == 'librarian' %}
+<h1>Каталог книг</h1>
+{% if query %}<p>Результаты по запросу «{{ query }}»</p>{% endif %}
+{% if is_librarian %}<p><a class="button" href="{{ url_for('librarian.new_book') }}">Добавить книгу</a></p>{% endif %}
+
+<div class="books">
+  {% for book in books %}
+  <div class="book">
+    <a href="{{ url_for('catalog.show_book', book_id=book.id) }}">{{ cover(book) }}</a>
+    <h3><a href="{{ url_for('catalog.show_book', book_id=book.id) }}">{{ book.title }}</a></h3>
+    <p>{{ book.author }}, {{ book.year }}</p>
+    {% if is_librarian %}
+    <p>Свободно: {{ book.available_copies()|length }} из {{ book.working_copies()|length }}</p>
+    {% else %}
+    <p>{{ availability(book) }}</p>
+    {% endif %}
+    <div class="action">{{ reader_action(book) }}</div>
+  </div>
+  {% else %}
+  <p>Ничего не найдено</p>
+  {% endfor %}
+</div>
+{% endblock %}

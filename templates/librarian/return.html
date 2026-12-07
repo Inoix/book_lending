@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Приём книги{% endblock %}
+{% block content %}
+<h1>Приём книги</h1>
+<p>
+  Абонент {{ loan.reader.full_name }} возвращает «{{ loan.book.title }}» (экземпляр № {{ loan.copy.id }}).
+  <b>Книга в надлежащем состоянии?</b>
+</p>
+<form method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <button name="proper" value="1">Да, принять</button>
+  <button name="proper" value="0">Нет, принять и списать</button>
+  <a href="{{ url_for('librarian.loans') }}">Отмена</a>
+</form>
+{% endblock %}

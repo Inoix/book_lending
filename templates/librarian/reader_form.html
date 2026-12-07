@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Абонент{% endblock %}
+{% block content %}
+<h1>{% if reader %}Изменение абонента{% elif request.args.get('issue') %}Оформление выдачи: регистрация читателя{% else %}Новый абонент{% endif %}</h1>
+<form method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>ФИО <input name="full_name" placeholder="Иванов Иван Иванович" value="{{ values.full_name }}" required></label>
+  <label>Адрес по прописке <input name="address" placeholder="г. Москва, ул. Садовая, д. 10, кв. 25" value="{{ values.address }}" required></label>
+  <label>Телефон <input type="tel" name="phone" placeholder="+7 900 111-22-33" value="{{ values.phone }}" required></label>
+  <label>Email (он же логин) <input type="email" name="email" placeholder="ivanov@example.com" value="{{ values.email }}" required></label>
+  {% if not reader %}
+  <label>Пароль для личного кабинета <input type="password" name="password" placeholder="Придумайте пароль" required></label>
+  {% endif %}
+  <button>Сохранить</button>
+  <a href="{{ url_for('librarian.loans' if request.args.get('issue') else 'librarian.readers') }}">Отмена</a>
+</form>
+{% endblock %}
