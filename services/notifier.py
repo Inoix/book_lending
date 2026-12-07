@@ -42,6 +42,20 @@ def get_cabinet_notifications(reader_id, limit=20):
     return _cabinet_query(reader_id).order_by(Notification.id.desc()).limit(limit).all()
 
 
+def count_unread_cabinet(reader_id):
+    """Сколько непрочитанных уведомлений в личном кабинете (для значка в верхней панели)"""
+    return _cabinet_query(reader_id).filter(Notification.is_read.is_(False)).count()
+
+
+def mark_all_cabinet_read(reader_id):
+    """Помечает все уведомления кабинета абонента прочитанными"""
+    unread = _cabinet_query(reader_id).filter(Notification.is_read.is_(False)).all()
+    for notification in unread:
+        notification.is_read = True
+    db.session.commit()
+    logger.info("Абонент id=%s прочитал все уведомления (%s)", reader_id, len(unread))
+
+
 def mark_cabinet_notification_read(reader_id, notification_id):
     """Помечает уведомление в личном кабинете абонента прочитанным"""
     notification = _cabinet_query(reader_id).filter(Notification.id == notification_id).first()
