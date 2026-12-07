@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% block title %}Админ-панель{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='admin.css') }}">{% endblock %}
+{% block content %}
+{# Карточка с числом: alert подсвечивает проблемные значения #}
+{% macro card(value, label, alert=false) %}
+<div class="card{% if alert %} alert{% endif %}">
+  <span class="value">{{ value }}</span>
+  <span class="label">{{ label }}</span>
+</div>
+{% endmacro %}
+
+<h1>Админ-панель</h1>
+<p class="admin-meta">Данные на {{ now|fmt }} · <a href="{{ url_for('admin.dashboard') }}">Обновить</a></p>
+
+<section class="admin-section">
+  <h2>Активные сессии</h2>
+  <p class="hint">Активной считается сессия, в которой были запросы за последние {{ active.minutes }} мин.</p>
+  <div class="cards">
+    {{ card(active.total, 'активных сессий') }}
+    {{ card(active.users, 'уникальных пользователей') }}
+    {{ card(active.readers, 'сессий читателей') }}
+    {{ card(active.librarians, 'сессий библиотекарей') }}
+  </div>
+  <table>
+    <tr><th>Пользователь</th><th>Роль</th><th>Вошёл</th><th>Последняя активность</th><th></th></tr>
+    {% for item in active['items'] %}
+    <tr>
+      <td>{{ item.user.full_name }}</td>
+      <td>
+        {% if item.user.role == 'librarian' %}<span class="badge librarian">Библиотекарь</span>
+        {% else %}<span class="badge">Читатель</span>{% endif %}
+      </td>
+      <td>{{ item.created_at|fmt }}</td>
+      <td>{{ item.last_seen_at|fmt }}</td>
+      <td>{% if item.token == session.get('sid') %}<span class="badge you">это вы</span>{% endif %}</td>
+    </tr>
+    {% else %}
+    <tr><td colspan="5" class="muted">Активных сессий нет</td></tr>
+    {% endfor %}
+  </table>
+</section>
+
+<section class="admin-section">
+  <h2>Фонд</h2>
+  <div class="cards">
+    {{ card(books.titles, 'названий в каталоге') }}
+    {{ card(books.copies, 'экземпляров в фонде') }}
+    {{ card(books.available, 'свободно') }}
+    {{ card(books.reserved, 'в резерве') }}
+    {{ card(books.issued, 'на руках') }}
+    {{ card(books.written_off, 'списано') }}
+    {{ card(books.load_percent ~ '%', 'загрузка фонда') }}
+    {{ card(books.unavailable_titles, 'названий без свободных экземпляров', books.unavailable_titles > 0) }}
+  </div>
+</section>
+
+<section class="admin-section">
+  <h2>Выдачи</h2>
+  <div class="cards">
+    {{ card(loans.issued, 'книг на руках') }}
+    {{ card(loans.reserved, 'ждут выдачи') }}
+    {{ card(loans.overdue, 'просрочено', loans.overdue > 0) }}
+    {{ card(loans.issued_today, 'выдано сегодня') }}
+    {{ card(loans.returned_today, 'возвращено сегодня') }}
+    {{ card(loans.returned, 'возвращено за всё время') }}
+  </div>
+
+  <h3>Динамика за {{ daily.rows|length }} дн.</h3>
+  <div class="legend">
+    <span><i></i>Выдано</span>
+    <span><i class="returned"></i>Возвращено</span>
+  </div>
+  <table>
+    <tr><th>День</th><th>Выдано</th><th>Возвращено</th></tr>
+    {% for row in daily.rows %}
+    <tr{% if loop.last %} class="today"{% endif %}>
+      <td>{{ row.day|fmt }}</td>
+      <td><div class="bar-row"><progress value="{{ row.issued }}" max="{{ daily.peak }}"></progress><span>{{ row.issued }}</span></div></td>
+      <td><div class="bar-row"><progress class="returned" value="{{ row.returned }}" max="{{ daily.peak }}"></progress><span>{{ row.returned }}</span></div></td>
+    </tr>
+    {% endfor %}
+  </table>
+
+  <h3>Самые востребованные книги</h3>
+  <table>
+    <tr><th>Книга</th><th class="num">Выдач</th></tr>
+    {% for book, count in top_books %}
+    <tr>
+      <td><a href="{{ url_for('catalog.show_book', book_id=book.id) }}">{{ book.title }}</a>, {{ book.author }}</td>
+      <td class="num">{{ count }}</td>
+    </tr>
+    {% else %}
+    <tr><td colspan="2" class="muted">Выдач ещё не было</td></tr>
+    {% endfor %}
+  </table>
+</section>
+
+<section class="admin-section">
+  <h2>Абоненты</h2>
+  <div class="cards">
+    {{ card(readers.total, 'абонентов всего') }}
+    {{ card(readers.new, 'новых за ' ~ readers.days ~ ' дн.') }}
+    {{ card(readers.with_books, 'с книгами на руках') }}
+    {{ card(readers.with_debts, 'с задолженностью', readers.with_debts > 0) }}
+  </div>
+
+  <h3>Самые активные читатели</h3>
+  <table>
+    <tr><th>Абонент</th><th class="num">Выдач</th></tr>
+    {% for reader, count in top_readers %}
+    <tr><td>{{ reader.full_name }}</td><td class="num">{{ count }}</td></tr>
+    {% else %}
+    <tr><td colspan="2" class="muted">Выдач ещё не было</td></tr>
+    {% endfor %}
+  </table>
+</section>
+
+<section class="admin-section">
+  <h2>Очередь ожидания</h2>
+  <div class="cards">
+    {{ card(queue.waiting, 'ожидают книгу') }}
+    {{ card(queue.notified, 'оповещены') }}
+    {{ card(queue.fulfilled, 'выполнено') }}
+  </div>
+
+  <h3>Книги, которых ждут больше всего</h3>
+  <table>
+    <tr><th>Книга</th><th class="num">Ожидают</th></tr>
+    {% for book, count in queue.top_books %}
+    <tr><td>{{ book.title }}, {{ book.author }}</td><td class="num">{{ count }}</td></tr>
+    {% else %}
+    <tr><td colspan="2" class="muted">Очереди нет</td></tr>
+    {% endfor %}
+  </table>
+</section>
+
+<section class="admin-section">
+  <h2>Уведомления</h2>
+  <div class="cards">
+    {{ card(notifications.total, 'отправлено всего') }}
+    {{ card(notifications.cabinet, 'в кабинет') }}
+    {{ card(notifications.sms, 'по SMS') }}
+    {{ card(notifications.email, 'по email') }}
+    {{ card(notifications.unread, 'не прочитано в кабинетах') }}
+    {{ card(notifications.failed, 'ошибок отправки', notifications.failed > 0) }}
+  </div>
+</section>
+{% endblock %}
