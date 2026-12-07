@@ -18,6 +18,7 @@ from models import (
     LOAN_RESERVED,
     REQUEST_CANCELLED,
     REQUEST_FULFILLED,
+    BookCopy,
     Loan,
     db,
 )
@@ -32,11 +33,18 @@ def reserve_book(reader_id, book_id, librarian_id):
     book = catalog.get_book(book_id)
     if debts.has_debts(reader):
         raise LibraryError("У абонента есть просроченные книги, выдача невозможна")
-    copies = book.available_copies()
-    if not copies:
+    #блокируем выбранный экземпляр, чтобы два библиотекаря не зарезервировали его одновременно;
+    #занятые другой транзакцией экземпляры пропускаем
+    copy = (
+        BookCopy.query.filter_by(book_id=book.id, status=COPY_AVAILABLE)
+        .order_by(BookCopy.id)
+        .with_for_update(skip_locked=True)
+        .first()
+    )
+    if copy is None:
         raise LibraryError("Нет свободных экземпляров. Можно создать заявку на ожидание")
 
-    loan = _reserve(copies[0], reader, librarian_id)
+    loan = _reserve(copy, reader, librarian_id)
     db.session.commit()
     logger.info("Резерв: выдача id=%s, книга id=%s, абонент id=%s", loan.id, book.id, reader.id)
     return loan
@@ -44,7 +52,7 @@ def reserve_book(reader_id, book_id, librarian_id):
 
 def give_book(loan_id, librarian_id):
     """Библиотекарь отдал зарезервированную книгу абоненту"""
-    loan = get_loan(loan_id, LOAN_RESERVED)
+    loan = get_loan(loan_id, LOAN_RESERVED, lock=True)
     loan.status = LOAN_ISSUED
     loan.librarian_id = librarian_id
     loan.issue_date = date.today()
@@ -58,7 +66,7 @@ def give_book(loan_id, librarian_id):
 
 def cancel_reservation(loan_id, librarian_id):
     """Отменяет выдачу до того, как книгу отдали на руки"""
-    loan = get_loan(loan_id, LOAN_RESERVED)
+    loan = get_loan(loan_id, LOAN_RESERVED, lock=True)
     loan.status = LOAN_CANCELLED
     waiting.close_requests(loan.reader, loan.book, REQUEST_CANCELLED)
     release_copy(loan.copy, librarian_id)
@@ -69,7 +77,7 @@ def cancel_reservation(loan_id, librarian_id):
 
 def return_book(loan_id, librarian_id, written_off=False):
     """Принимает книгу назад. Если книга в неподлежащем состоянии (written_off), экземпляр списывается"""
-    loan = get_loan(loan_id, LOAN_ISSUED)
+    loan = get_loan(loan_id, LOAN_ISSUED, lock=True)
     loan.status = LOAN_ARCHIVED
     loan.return_date = date.today()
     if written_off:
@@ -86,6 +94,9 @@ def release_copy(copy, librarian_id):
 
     Commit делает вызывающий код.
     """
+    #блокировка книги: параллельные возвраты не оповестят одного и того же абонента,
+    #а заявка не потеряется, если в этот момент кто-то встаёт в очередь
+    catalog.get_book(copy.book_id, lock=True)
     waiting_request = waiting.notify_next(copy.book)
     if waiting_request is None:
         copy.status = COPY_AVAILABLE
@@ -93,9 +104,9 @@ def release_copy(copy, librarian_id):
         _reserve(copy, waiting_request.reader, librarian_id)
 
 
-def get_loan(loan_id, status):
-    """Выдача, которая сейчас находится в нужном состоянии"""
-    loan = db.session.get(Loan, loan_id)
+def get_loan(loan_id, status, lock=False):
+    """Выдача, которая сейчас находится в нужном состоянии. lock=True блокирует её до конца транзакции"""
+    loan = db.session.get(Loan, loan_id, with_for_update=lock)
     if loan is None or loan.status != status:
         raise LibraryError("Выдача не найдена или уже в другом состоянии")
     return loan

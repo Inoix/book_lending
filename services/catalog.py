@@ -24,8 +24,9 @@ def search_books(text=""):
     return query.order_by(Book.title).all()
 
 
-def get_book(book_id):
-    book = db.session.get(Book, book_id) if book_id else None
+def get_book(book_id, lock=False):
+    """lock=True блокирует строку книги до конца транзакции (для проверок наличия и очереди)"""
+    book = db.session.get(Book, book_id, with_for_update=lock) if book_id else None
     if book is None:
         raise LibraryError("Книга не найдена") #см. обработчик ошибок в app.py
     return book
@@ -51,7 +52,7 @@ def add_book(title, author, year, isbn, copies_count, cover_file=None):
 
 
 def get_copy(copy_id):
-    copy = db.session.get(BookCopy, copy_id)
+    copy = db.session.get(BookCopy, copy_id, with_for_update=True)  # блокируем: параллельно её могут резервировать
     if copy is None:
         raise LibraryError("Экземпляр не найден")
     return copy

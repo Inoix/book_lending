@@ -10,7 +10,7 @@ logger = logging.getLogger(__name__)
 def create_request(reader_id, book_id):
     """Создаёт заявку на ожидание книги, у которой нет свободных экземпляров"""
     reader = clients.get_reader(reader_id)
-    book = catalog.get_book(book_id)
+    book = catalog.get_book(book_id, lock=True)  # чтобы возврат не прошёл между проверкой и добавлением заявки
     if book.available_copies():
         raise LibraryError("Книга есть в наличии, заявка не нужна")
     if book.id in get_active_book_ids(reader):
